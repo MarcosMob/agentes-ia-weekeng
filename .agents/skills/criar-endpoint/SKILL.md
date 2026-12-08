@@ -51,6 +51,7 @@ pytest -v
 
 - Somente considere a tarefa concluída quando todos os testes passarem sem falhas.
 - Se algum teste falhar, analise o traceback, corrija o problema e reexecute `pytest -v`.
+- **Execução explícita obrigatória:** mesmo com o hook `.agents/hooks.json` configurado, a execução explícita de `pytest -v` neste passo continua obrigatória, pois o hook **não captura todas as edições** (corresponde apenas às ferramentas listadas no matcher, não cobrindo alterações feitas via `run_command`).
 
 ## Critério de Conclusão
 
@@ -60,6 +61,19 @@ pytest -v
 - [ ] Pelo menos dois testes criados (sucesso e erro).
 - [ ] `pytest -v` executado com aprovação total.
 
-## Evolução Futura desta Skill
+## Hooks de Ciclo de Vida (`.agents/hooks.json`)
 
-- **Quando houver hooks configurados no repositório:** documentar neste playbook quais hooks são disparados durante o fluxo (por exemplo, pré/pós-edição ou pós-execução), o que cada hook verifica e como agir caso um hook bloqueie ou sinalize erro.
+O repositório configura o hook de ciclo de vida `auto-pytest` em `.agents/hooks.json` apoiado por `.agents/scripts/auto_pytest.py`:
+
+- **Evento:** `PostToolUse`
+- **Matcher:** `write_to_file|replace_file_content|write_file|edit_file` (cobre os nomes da IDE e do CLI `agy 1.5.25`)
+- **Handler:** `type: "command"`, `command: "python3 scripts/auto_pytest.py"`, `timeout: 60`
+- **Contrato de saída:** o script executa `pytest -q` na raiz do repositório (usando o Python da `.venv` quando presente), envia a saída completa do `pytest` ao `stderr` e emite `{"overwriteResult": "..."}` no `stdout` para tornar o resultado (PASSOU ou FALHOU) visível imediatamente na resposta da ferramenta.
+
+### Limitações e Observações Práticas (`agy 1.5.25`)
+
+- **Cobertura parcial de edições:** o hook **não captura todas as edições** feitas no workspace — ele corresponde apenas às ferramentas configuradas no matcher (não cobre, por exemplo, modificações via `run_command`). Portanto, a execução explícita de `pytest -v` no Passo 5 permanece obrigatória.
+- **Diretório de trabalho (`cwd`) no `agy 1.5.25`:** o runtime executa `command` no diretório onde `hooks.json` reside (`.agents/`); por isso, `scripts/auto_pytest.py` resolve explicitamente a raiz do projeto via `Path(__file__).resolve().parent.parent.parent`.
+- **Como agir quando o hook sinalizar falha:** analise o resumo exibido no resultado da ferramenta (e o log completo em `stderr`), execute `pytest -v` na raiz do repositório para diagnóstico detalhado e corrija o código ou os testes antes de concluir a tarefa.
+- **Portabilidade para Windows nativo (`cmd /c`):** como o handler já é um script Python, basta usar `python scripts/auto_pytest.py` caso o executável `python3` não esteja disponível no `PATH` do Windows.
+- **`PreToolUse`:** trata-se de extensão opcional e **não** está incluída na configuração do repositório.

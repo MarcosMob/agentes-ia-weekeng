@@ -32,10 +32,10 @@ Arquivos principais presentes neste momento:
 - `.agents/agents/dev-backend.md` — instruções do subagente de backend (`inheritMcp: true`)
 - `.agents/agents/qa-reviewer.md` — instruções do subagente de revisão de QA (`inheritMcp: false`)
 - `.agents/mcp_config.json` — registro do servidor MCP `sqlite`
+- `.agents/hooks.json` e `.agents/scripts/auto_pytest.py` — hook de ciclo de vida `auto-pytest` (`PostToolUse` para `write_to_file|replace_file_content|write_file|edit_file`)
 
 Ainda **não foram implementados** nesta etapa (previstos para etapas futuras):
 
-- Hooks de ciclo de vida (`.agents/hooks.json`)
 - Endpoints de inscrições e cancelamentos (`registrations`)
 - Interface web frontend em HTML, CSS e JavaScript puros (`static/`)
 
@@ -56,6 +56,12 @@ Este projeto segue uma construção **progressiva**, organizada por etapas/branc
 - **Isolamento de privilégios nos subagentes:**
   - `dev-backend` possui `inheritMcp: true` (acesso habilitado ao servidor MCP `sqlite` somente leitura).
   - `qa-reviewer` possui `inheritMcp: false` (revisão isolada em modo leitura sem acesso herdado ao servidor MCP).
+
+### Hook de Ciclo de Vida (`auto-pytest`)
+
+- O arquivo `.agents/hooks.json` configura o hook `auto-pytest` no evento `PostToolUse` com `matcher: "write_to_file|replace_file_content|write_file|edit_file"`, `timeout: 60` e handler `python3 scripts/auto_pytest.py` (sem `PreToolUse`, que é extensão opcional).
+- O script `.agents/scripts/auto_pytest.py` resolve automaticamente a raiz do repositório (contornando o `cwd` em `.agents/` do `agy 1.5.25`) e o Python da `.venv`, envia a saída do `pytest -q` para `stderr` e retorna `{"overwriteResult": ...}` no `stdout` para feedback visível de aprovação ou falha. Em Windows nativo, use `python` caso `python3` não esteja no `PATH`.
+- **Cobertura limitada:** o hook corresponde **apenas** às ferramentas listadas no matcher e **não captura todas as edições** (como alterações feitas via `run_command`). Portanto, a execução explícita de `pytest -v` na raiz do repositório continua obrigatória.
 
 ## Comandos
 
