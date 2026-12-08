@@ -264,6 +264,45 @@ def test_docs_endpoint_responds_ok(client: TestClient) -> None:
     assert openapi_response.status_code == status.HTTP_200_OK
 
 
+def test_root_serves_frontend_index_html(client: TestClient) -> None:
+    """Deve servir static/index.html em GET / com content-type text/html e conteúdo esperado."""
+    response = client.get("/")
+
+    assert response.status_code == status.HTTP_200_OK
+    content_type = response.headers.get("content-type", "")
+    assert "text/html" in content_type.lower()
+
+    html = response.text
+    assert "Gerenciador de Eventos da Semana Acadêmica" in html
+    assert "/api/events" in html
+    assert 'id="event-form"' in html
+    assert "innerHTML" not in html
+
+
+def test_static_mount_does_not_shadow_api_events_routes(client: TestClient) -> None:
+    """O mount de arquivos estáticos em / não deve sombrear GET nem POST em /api/events."""
+    root_response = client.get("/")
+    assert root_response.status_code == status.HTTP_200_OK
+    assert "text/html" in root_response.headers.get("content-type", "").lower()
+
+    get_api_response = client.get("/api/events")
+    assert get_api_response.status_code == status.HTTP_200_OK
+    assert "application/json" in get_api_response.headers.get("content-type", "").lower()
+    assert len(get_api_response.json()) == 2
+
+    post_api_response = client.post(
+        "/api/events",
+        json={
+            "title": "Palestra de Encerramento",
+            "speaker": "Profa. Marina Duarte",
+            "capacity": 80,
+        },
+    )
+    assert post_api_response.status_code == status.HTTP_201_CREATED
+    assert "application/json" in post_api_response.headers.get("content-type", "").lower()
+    assert post_api_response.json()["id"] == 3
+
+
 def test_dados_exemplo_sql_is_idempotent(tmp_path: Path) -> None:
     """Executar dados_exemplo.sql duas vezes deve manter 3 eventos com vagas esperadas."""
     sql_path = Path(__file__).resolve().parent.parent / "dados_exemplo.sql"

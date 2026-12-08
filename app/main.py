@@ -3,12 +3,16 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, closing
 from datetime import datetime, timezone
+from pathlib import Path
 import sqlite3
 
 from fastapi import FastAPI, HTTPException, status
+from fastapi.staticfiles import StaticFiles
 
 from app.database import get_connection, init_db, seed_data
 from app.schemas import EventCreate, EventResponse
+
+STATIC_DIR: Path = Path(__file__).resolve().parent.parent / "static"
 
 
 @asynccontextmanager
@@ -102,3 +106,6 @@ def create_event(payload: EventCreate) -> EventResponse:
         )
 
     return EventResponse.model_validate(dict(row))
+
+
+app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

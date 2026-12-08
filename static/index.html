@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerenciador de Eventos — Semana Acadêmica</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #dce3ef;
+      --text: #162033;
+      --text-muted: #52607a;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #e8f0fe;
+      --success-bg: #ecfdf3;
+      --success-border: #abefc6;
+      --success-text: #067647;
+      --error-bg: #fef3f2;
+      --error-border: #fecdca;
+      --error-text: #b42318;
+      --radius: 12px;
+      --shadow: 0 4px 18px rgba(22, 32, 51, 0.06);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #172554 0%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 1.75rem 1rem;
+      box-shadow: 0 2px 12px rgba(23, 37, 84, 0.18);
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .topbar p {
+      margin: 0.35rem 0 0;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 0.95rem;
+    }
+
+    .docs-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: background-color 0.15s ease;
+    }
+
+    .docs-link:hover,
+    .docs-link:focus-visible {
+      background: rgba(255, 255, 255, 0.25);
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1080px;
+      margin: 1.75rem auto;
+      padding: 0 1rem;
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.4rem;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .card-subtitle {
+      margin: 0.2rem 0 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.95rem;
+      color: var(--text);
+      background-color: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
+    }
+
+    .field-hint {
+      display: block;
+      margin-top: 0.3rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      border: none;
+      border-radius: 8px;
+      padding: 0.7rem 1.1rem;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--surface-muted);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.85rem;
+      font-size: 0.88rem;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: #eef2f8;
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .alert {
+      margin-top: 1rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+    }
+
+    .alert[hidden] {
+      display: none;
+    }
+
+    .alert-success {
+      background-color: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
+    .alert-error {
+      background-color: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    .list-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .count-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background-color: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .state-box {
+      padding: 1.5rem 1rem;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background-color: var(--surface-muted);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .state-box.state-error {
+      border-style: solid;
+      border-color: var(--error-border);
+      background-color: var(--error-bg);
+      color: var(--error-text);
+    }
+
+    .events-grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .event-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.05rem;
+      background-color: var(--surface-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .event-card:hover {
+      border-color: #b8c7e0;
+      transform: translateY(-1px);
+    }
+
+    .event-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .event-id {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      background-color: var(--primary-soft);
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .event-capacity {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      background-color: #ffffff;
+      border: 1px solid var(--border);
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .event-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .event-meta {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .event-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .event-meta-label {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .footer {
+      text-align: center;
+      padding: 1.25rem 1rem 1.75rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 820px) {
+      .container {
+        grid-template-columns: 1fr;
+        margin-top: 1.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1>Gerenciador de Eventos da Semana Acadêmica</h1>
+        <p>Consulte a programação cadastrada e adicione novos eventos em tempo real.</p>
+      </div>
+      <a class="docs-link" href="/docs" target="_blank" rel="noopener noreferrer">
+        Documentação da API (/docs)
+      </a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card" aria-labelledby="form-section-title">
+      <div class="card-header">
+        <div>
+          <h2 id="form-section-title" class="card-title">Novo evento</h2>
+          <p class="card-subtitle">Preencha os dados abaixo para cadastrar um evento.</p>
+        </div>
+      </div>
+
+      <form id="event-form" novalidate>
+        <div class="form-group">
+          <label for="title">Título do evento</label>
+          <input
+            id="title"
+            name="title"
+            type="text"
+            required
+            minlength="1"
+            maxlength="150"
+            autocomplete="off"
+            placeholder="Ex.: Workshop de Engenharia de Software"
+          />
+          <span class="field-hint">Entre 1 e 150 caracteres.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="speaker">Palestrante</label>
+          <input
+            id="speaker"
+            name="speaker"
+            type="text"
+            required
+            minlength="1"
+            maxlength="120"
+            autocomplete="off"
+            placeholder="Ex.: Profa. Dra. Helena Martins"
+          />
+          <span class="field-hint">Entre 1 e 120 caracteres.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="capacity">Capacidade máxima</label>
+          <input
+            id="capacity"
+            name="capacity"
+            type="number"
+            required
+            min="1"
+            max="10000"
+            step="1"
+            inputmode="numeric"
+            placeholder="Ex.: 50"
+          />
+          <span class="field-hint">Número inteiro entre 1 e 10.000 vagas.</span>
+        </div>
+
+        <button id="submit-btn" type="submit" class="btn btn-primary">
+          Cadastrar evento
+        </button>
+
+        <div id="form-feedback" class="alert" role="status" aria-live="polite" hidden></div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="events-section-title">
+      <div class="card-header">
+        <div>
+          <h2 id="events-section-title" class="card-title">Eventos cadastrados</h2>
+          <p class="card-subtitle">Lista sincronizada com o banco SQLite via API FastAPI.</p>
+        </div>
+        <div class="list-controls">
+          <span id="events-count" class="count-badge" aria-live="polite">0 eventos</span>
+          <button id="refresh-btn" type="button" class="btn btn-secondary">
+            Atualizar
+          </button>
+        </div>
+      </div>
+
+      <div id="events-status" class="state-box" role="status" aria-live="polite">
+        Carregando eventos...
+      </div>
+      <ul id="events-list" class="events-grid" hidden></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Semana Acadêmica · Starter FastAPI + SQLite + HTML/CSS/JS puros
+  </footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const API_EVENTS_URL = "/api/events";
+
+      const form = document.getElementById("event-form");
+      const titleInput = document.getElementById("title");
+      const speakerInput = document.getElementById("speaker");
+      const capacityInput = document.getElementById("capacity");
+      const submitBtn = document.getElementById("submit-btn");
+      const formFeedback = document.getElementById("form-feedback");
+
+      const refreshBtn = document.getElementById("refresh-btn");
+      const eventsCount = document.getElementById("events-count");
+      const eventsStatus = document.getElementById("events-status");
+      const eventsList = document.getElementById("events-list");
+
+      const FIELD_LABELS = {
+        title: "Título",
+        speaker: "Palestrante",
+        capacity: "Capacidade",
+      };
+
+      const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
+        dateStyle: "short",
+        timeStyle: "short",
+      });
+
+      function formatCreatedAt(isoString) {
+        if (typeof isoString !== "string" || !isoString.trim()) {
+          return "Data indisponível";
+        }
+        const parsed = new Date(isoString);
+        if (Number.isNaN(parsed.getTime())) {
+          return isoString;
+        }
+        return dateFormatter.format(parsed);
+      }
+
+      function showFormFeedback(type, message) {
+        formFeedback.textContent = message;
+        formFeedback.className = "alert " + (type === "success" ? "alert-success" : "alert-error");
+        formFeedback.hidden = false;
+      }
+
+      function clearFormFeedback() {
+        formFeedback.textContent = "";
+        formFeedback.hidden = true;
+      }
+
+      function updateCount(total) {
+        eventsCount.textContent = total === 1 ? "1 evento" : `${total} eventos`;
+      }
+
+      function showListState(message, isError = false) {
+        eventsList.replaceChildren();
+        eventsList.hidden = true;
+        eventsStatus.textContent = message;
+        eventsStatus.className = isError ? "state-box state-error" : "state-box";
+        eventsStatus.hidden = false;
+      }
+
+      function buildEventCard(eventItem) {
+        const li = document.createElement("li");
+        li.className = "event-card";
+
+        const topRow = document.createElement("div");
+        topRow.className = "event-card-top";
+
+        const idBadge = document.createElement("span");
+        idBadge.className = "event-id";
+        idBadge.textContent = `#${eventItem.id}`;
+
+        const capacityBadge = document.createElement("span");
+        capacityBadge.className = "event-capacity";
+        const vagasLabel = eventItem.capacity === 1 ? "vaga" : "vagas";
+        capacityBadge.textContent = `${eventItem.capacity} ${vagasLabel}`;
+
+        topRow.append(idBadge, capacityBadge);
+
+        const titleEl = document.createElement("h3");
+        titleEl.className = "event-title";
+        titleEl.textContent = String(eventItem.title ?? "");
+
+        const metaContainer = document.createElement("div");
+        metaContainer.className = "event-meta";
+
+        const speakerRow = document.createElement("div");
+        speakerRow.className = "event-meta-row";
+        const speakerLabel = document.createElement("span");
+        speakerLabel.className = "event-meta-label";
+        speakerLabel.textContent = "Palestrante:";
+        const speakerValue = document.createElement("span");
+        speakerValue.textContent = String(eventItem.speaker ?? "");
+        speakerRow.append(speakerLabel, speakerValue);
+
+        const createdRow = document.createElement("div");
+        createdRow.className = "event-meta-row";
+        const createdLabel = document.createElement("span");
+        createdLabel.className = "event-meta-label";
+        createdLabel.textContent = "Criado em:";
+        const createdValue = document.createElement("span");
+        createdValue.textContent = formatCreatedAt(eventItem.created_at);
+        createdRow.append(createdLabel, createdValue);
+
+        metaContainer.append(speakerRow, createdRow);
+        li.append(topRow, titleEl, metaContainer);
+        return li;
+      }
+
+      function renderEvents(events) {
+        updateCount(events.length);
+
+        if (events.length === 0) {
+          showListState("Nenhum evento cadastrado até o momento. Use o formulário ao lado para criar o primeiro.");
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        for (const eventItem of events) {
+          fragment.appendChild(buildEventCard(eventItem));
+        }
+
+        eventsList.replaceChildren(fragment);
+        eventsStatus.hidden = true;
+        eventsList.hidden = false;
+      }
+
+      async function extractApiErrorMessage(response, fallbackMessage) {
+        try {
+          const data = await response.json();
+          if (typeof data?.detail === "string" && data.detail.trim()) {
+            return data.detail.trim();
+          }
+          if (Array.isArray(data?.detail) && data.detail.length > 0) {
+            const firstError = data.detail[0];
+            const loc = Array.isArray(firstError?.loc) ? firstError.loc : [];
+            const rawField = loc.length > 0 ? String(loc[loc.length - 1]) : "";
+            const fieldName = FIELD_LABELS[rawField] || "Dados informados";
+            if (response.status === 422) {
+              return `Erro de validação no campo "${fieldName}". Verifique os valores informados e tente novamente.`;
+            }
+          }
+        } catch (_parseError) {
+          // Mantém a mensagem padrão caso a resposta não seja JSON válido.
+        }
+        return fallbackMessage;
+      }
+
+      async function loadEvents() {
+        refreshBtn.disabled = true;
+        showListState("Carregando eventos...");
+
+        try {
+          const response = await fetch(API_EVENTS_URL, {
+            method: "GET",
+            headers: { Accept: "application/json" },
+          });
+
+          if (!response.ok) {
+            const errorMsg = await extractApiErrorMessage(
+              response,
+              "Não foi possível carregar os eventos cadastrados."
+            );
+            showListState(errorMsg, true);
+            return;
+          }
+
+          const events = await response.json();
+          if (!Array.isArray(events)) {
+            showListState("Resposta inesperada ao consultar os eventos.", true);
+            return;
+          }
+
+          renderEvents(events);
+        } catch (_networkError) {
+          showListState(
+            "Erro de conexão ao buscar os eventos. Verifique se a API está em execução e tente novamente.",
+            true
+          );
+        } finally {
+          refreshBtn.disabled = false;
+        }
+      }
+
+      function validateFormValues(title, speaker, rawCapacity) {
+        if (!title || title.length > 150) {
+          return "Informe um título entre 1 e 150 caracteres.";
+        }
+        if (!speaker || speaker.length > 120) {
+          return "Informe o nome do palestrante entre 1 e 120 caracteres.";
+        }
+        if (rawCapacity === "") {
+          return "Informe a capacidade máxima do evento.";
+        }
+
+        const capacity = Number(rawCapacity);
+        if (!Number.isInteger(capacity) || capacity < 1 || capacity > 10000) {
+          return "A capacidade deve ser um número inteiro entre 1 e 10.000.";
+        }
+
+        return null;
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        clearFormFeedback();
+
+        const title = titleInput.value.trim();
+        const speaker = speakerInput.value.trim();
+        const rawCapacity = capacityInput.value.trim();
+
+        const validationError = validateFormValues(title, speaker, rawCapacity);
+        if (validationError) {
+          showFormFeedback("error", validationError);
+          return;
+        }
+
+        const payload = {
+          title,
+          speaker,
+          capacity: Number(rawCapacity),
+        };
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Cadastrando...";
+
+        try {
+          const response = await fetch(API_EVENTS_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify(payload),
+          });
+
+          if (!response.ok) {
+            const errorMsg = await extractApiErrorMessage(
+              response,
+              "Não foi possível cadastrar o evento. Verifique os dados informados."
+            );
+            showFormFeedback("error", errorMsg);
+            return;
+          }
+
+          const created = await response.json();
+          form.reset();
+          showFormFeedback(
+            "success",
+            `Evento "${created.title}" cadastrado com sucesso (ID #${created.id}).`
+          );
+          await loadEvents();
+        } catch (_networkError) {
+          showFormFeedback(
+            "error",
+            "Erro de conexão ao cadastrar o evento. Verifique se o servidor está ativo."
+          );
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Cadastrar evento";
+        }
+      });
+
+      refreshBtn.addEventListener("click", () => {
+        void loadEvents();
+      });
+
+      void loadEvents();
+    })();
+  </script>
+</body>
+</html>

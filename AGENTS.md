@@ -19,12 +19,14 @@ Aplicação para gerenciamento de eventos da **Semana Acadêmica**, desenvolvida
 
 Arquivos principais presentes neste momento:
 
-- `README.md` — identificação do repositório (`# agentes-ia-weekeng`)
-- `.gitignore` — exclusões de versionamento (`.env`, `.venv/`, caches Python e `app.db`)
+- `README.md` — documentação completa do projeto (setup Linux/Windows, execução, arquitetura do starter e carga de dados de exemplo)
+- `task.md` — especificação estruturada do starter, requisitos entregues, critérios de aceite e próximos desafios planejados
+- `.gitignore` — exclusões de versionamento (`.env`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `app.db` e arquivos auxiliares WAL/SHM/journal)
 - `AGENTS.md` — este documento de contexto e governança do projeto
 - `requirements.txt` — dependências do projeto (`fastapi`, `uvicorn`, `pydantic>=2,<3`, `pytest`, `httpx`, `mcp>=1,<2`)
 - `dados_exemplo.sql` — script SQL idempotente com cenários de exemplo para o banco SQLite
-- `app/__init__.py`, `app/database.py`, `app/schemas.py`, `app/main.py` — backend FastAPI com persistência em SQLite (`events` e `registrations`) e rotas `GET /api/events` e `POST /api/events`
+- `app/__init__.py`, `app/database.py`, `app/schemas.py`, `app/main.py` — backend FastAPI com persistência em SQLite (`events` e `registrations`), rotas `GET /api/events` e `POST /api/events`, e montagem de `StaticFiles` em `/` após as rotas da API
+- `static/index.html` — interface web responsiva em HTML, CSS e JavaScript puros (listagem e cadastro de eventos com renderização segura contra XSS)
 - `mcp_server/__init__.py`, `mcp_server/sqlite_mcp.py` — servidor MCP SQLite somente leitura (`sqlite-readonly`)
 - `tests/__init__.py`, `tests/test_events.py`, `tests/test_sqlite_mcp.py` — suíte de testes automatizados com `pytest` e `httpx`
 - `.agents/rules/fastapi-rules.md` — diretrizes obrigatórias para `app/**/*.py`
@@ -36,8 +38,7 @@ Arquivos principais presentes neste momento:
 
 Ainda **não foram implementados** nesta etapa (previstos para etapas futuras):
 
-- Endpoints de inscrições e cancelamentos (`registrations`)
-- Interface web frontend em HTML, CSS e JavaScript puros (`static/`)
+- Endpoints de inscrições e cancelamentos (`registrations`) e sua integração na interface web
 
 ## Escopo Progressivo e Governança de Agentes
 
