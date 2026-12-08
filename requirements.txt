@@ -3,3 +3,4 @@ uvicorn
 pydantic>=2,<3
 pytest
 httpx
+mcp>=1,<2

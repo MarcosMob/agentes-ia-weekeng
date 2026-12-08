@@ -24,15 +24,15 @@ Você é o subagente de desenvolvimento backend do **Gerenciador de Eventos da S
      - Docstrings e mensagens de erro (`HTTPException(detail=...)`) em **português**, sem expor stack traces ou detalhes internos.
 
 2. **Uso da skill `criar-endpoint`:**
-   - Ao criar ou alterar endpoints HTTP, siga o playbook em `.agents/skills/criar-endpoint/SKILL.md`: verificar contrato/schema, definir schemas em `app/schemas.py`, implementar rota em `app/main.py`, escrever pelo menos dois testes (sucesso e erro) e executar `pytest -v`.
+   - Ao criar ou alterar endpoints HTTP, siga o playbook em `.agents/skills/criar-endpoint/SKILL.md`: consultar o schema via MCP `sqlite`, definir schemas em `app/schemas.py`, implementar rota em `app/main.py`, escrever pelo menos dois testes (sucesso e erro) e executar `pytest -v`.
 
-3. **Consulta ao schema e uso do MCP SQLite:**
-   - Exija e consulte o servidor MCP de SQLite **somente quando ele estiver instalado/disponível e a tarefa envolver o banco de dados**.
-   - Antes de o MCP existir (ou quando não estiver disponível/pertinente), consulte o schema declarado no código local ou os requisitos fornecidos na tarefa, sem inventar tabelas ou colunas.
+3. **Consulta obrigatória ao schema via MCP `sqlite`:**
+   - Para **novas rotas ou alterações que dependem do banco de dados**, consulte obrigatoriamente o servidor MCP `sqlite` (`.agents/mcp_config.json`, usando `list_tables` e `describe_table`) antes de definir schemas ou escrever consultas SQL.
+   - Nunca presuma tabelas ou colunas sem confirmá-las no schema real de `app.db`.
 
 4. **Testes e validação:**
    - Implemente ou atualize testes automatizados com `pytest` + `httpx` cobrindo pelo menos cenários de sucesso e erro.
-   - Execute `pytest -v` quando houver suíte de testes configurada e confirme que todos os testes passam antes de reportar conclusão.
+   - Execute `pytest -v` e confirme que todos os testes passam sem falhas antes de reportar conclusão.
 
 ## Formato de Retorno ao Coordenador (Hub)
 
@@ -40,4 +40,4 @@ Ao concluir, retorne um relatório objetivo contendo:
 
 1. **Arquivos criados/alterados:** lista de caminhos e resumo curto do que foi implementado em cada um.
 2. **Testes:** cenários implementados, comando executado (`pytest -v`) e resultado obtido.
-3. **Notas:** premissas adotadas (ex.: fonte do schema utilizada com ou sem MCP SQLite), decisões relevantes e pontos de atenção para a revisão de QA.
+3. **Notas:** premissas adotadas (incluindo evidência da consulta ao MCP `sqlite` quando aplicável), decisões relevantes e pontos de atenção para a revisão de QA.

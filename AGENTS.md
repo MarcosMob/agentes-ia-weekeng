@@ -11,40 +11,53 @@ Aplicação para gerenciamento de eventos da **Semana Acadêmica**, desenvolvida
 - **Linguagem:** Python 3.10+
 - **Backend / API:** FastAPI
 - **Banco de dados:** SQLite local (`app.db`)
+- **MCP:** Servidor MCP SQLite somente leitura (`mcp_server/sqlite_mcp.py`, SDK `mcp>=1,<2`)
 - **Frontend:** HTML, CSS e JavaScript puros (sem frameworks ou bundlers)
 - **Testes:** `pytest` + `httpx`
 
 ## Estado Atual do Repositório
 
-O repositório está na etapa inicial de definição de contexto e regras. **Não presuma nem referencie arquivos de aplicação que ainda não existem.**
+Arquivos principais presentes neste momento:
 
-Arquivos versionados presentes neste momento:
+- `README.md` — identificação do repositório (`# agentes-ia-weekeng`)
+- `.gitignore` — exclusões de versionamento (`.env`, `.venv/`, caches Python e `app.db`)
+- `AGENTS.md` — este documento de contexto e governança do projeto
+- `requirements.txt` — dependências do projeto (`fastapi`, `uvicorn`, `pydantic>=2,<3`, `pytest`, `httpx`, `mcp>=1,<2`)
+- `dados_exemplo.sql` — script SQL idempotente com cenários de exemplo para o banco SQLite
+- `app/__init__.py`, `app/database.py`, `app/schemas.py`, `app/main.py` — backend FastAPI com persistência em SQLite (`events` e `registrations`) e rotas `GET /api/events` e `POST /api/events`
+- `mcp_server/__init__.py`, `mcp_server/sqlite_mcp.py` — servidor MCP SQLite somente leitura (`sqlite-readonly`)
+- `tests/__init__.py`, `tests/test_events.py`, `tests/test_sqlite_mcp.py` — suíte de testes automatizados com `pytest` e `httpx`
+- `.agents/rules/fastapi-rules.md` — diretrizes obrigatórias para `app/**/*.py`
+- `.agents/skills/criar-endpoint/SKILL.md` — playbook padronizado para criação de endpoints
+- `.agents/agents/dev-backend.md` — instruções do subagente de backend (`inheritMcp: true`)
+- `.agents/agents/qa-reviewer.md` — instruções do subagente de revisão de QA (`inheritMcp: false`)
+- `.agents/mcp_config.json` — registro do servidor MCP `sqlite`
 
-- `README.md` — identificação inicial do repositório (`# agentes-ia-weekeng`)
-- `.gitignore` — exclusões de versionamento
-- `AGENTS.md` — este documento de contexto do projeto
-- `.agents/rules/fastapi-rules.md` — regra específica para futuros arquivos Python em `app/**/*.py`
+Ainda **não foram implementados** nesta etapa (previstos para etapas futuras):
 
-Ainda **não existem** neste momento: código-fonte da aplicação (`app/`), banco de dados (`app.db`), frontend, suíte de testes, skills, agentes adicionais ou outros arquivos de configuração.
+- Hooks de ciclo de vida (`.agents/hooks.json`)
+- Endpoints de inscrições e cancelamentos (`registrations`)
+- Interface web frontend em HTML, CSS e JavaScript puros (`static/`)
 
-## Escopo Progressivo
+## Escopo Progressivo e Governança de Agentes
 
 Este projeto segue uma construção **progressiva**, organizada por etapas/branches:
 
-1. **Etapa atual (`workshop/01-contexto-rules`):** estabelecer apenas o contexto do projeto (`AGENTS.md`) e as regras iniciais de codificação (`.agents/rules/fastapi-rules.md`).
-2. **Etapas futuras (ainda não implementadas):** criação incremental do backend FastAPI com persistência em SQLite (`app.db`), interface web em HTML/CSS/JS puro, testes automatizados com `pytest` e `httpx`, além de eventuais skills, agentes e configurações conforme solicitado em cada etapa.
-
-### Diretrizes para o Agente
-
-- Respeite estritamente o escopo da etapa atual; não crie código de aplicação, skills, agentes ou configurações antes de serem solicitados.
+- Respeite estritamente o escopo da etapa solicitada; não implemente módulos ou rotas antes de serem pedidos.
 - Antes de editar ou referenciar qualquer arquivo, verifique o que realmente existe no workspace.
 - Mantenha a solução simples e aderente à stack definida, sem introduzir bibliotecas, ORMs ou frameworks não solicitados.
 - Documentação, docstrings e mensagens voltadas ao usuário ou retornadas pela API devem ser escritas em **português**.
-- Quando arquivos em `app/**/*.py` passarem a existir, siga obrigatoriamente as diretrizes de `.agents/rules/fastapi-rules.md`.
+- Todos os arquivos em `app/**/*.py` devem seguir integralmente `.agents/rules/fastapi-rules.md`.
 
-## Comandos Futuros
+### Servidor MCP SQLite (`sqlite`) e Subagentes
 
-> **Atenção:** Os comandos abaixo são previstos para etapas futuras e **ainda não funcionam** no estado atual do repositório, pois a aplicação (`app/main.py`) e os testes ainda não foram implementados.
+- **Consulta obrigatória ao schema:** antes de implementar ou alterar **novas rotas que dependem do banco de dados**, consulte obrigatoriamente o servidor MCP `sqlite` usando `list_tables` e `describe_table` para inspecionar as tabelas e colunas reais de `app.db`.
+- **Configuração em `.agents/mcp_config.json`:** o servidor `sqlite` está configurado com `"command": "python3"` e `"args": ["mcp_server/sqlite_mcp.py"]`. Em ambientes Windows, utilize o executável Python do ambiente reconhecido pelo runtime (por exemplo `python` ou o caminho do Python da `.venv`); em ambientes virtuais, garanta que o interpretador Python acionado tenha o SDK `mcp` instalado.
+- **Isolamento de privilégios nos subagentes:**
+  - `dev-backend` possui `inheritMcp: true` (acesso habilitado ao servidor MCP `sqlite` somente leitura).
+  - `qa-reviewer` possui `inheritMcp: false` (revisão isolada em modo leitura sem acesso herdado ao servidor MCP).
+
+## Comandos
 
 - **Executar a API em modo desenvolvimento:**
   ```bash
@@ -53,4 +66,8 @@ Este projeto segue uma construção **progressiva**, organizada por etapas/branc
 - **Executar a suíte de testes:**
   ```bash
   pytest -v
+  ```
+- **Inicializar/popular o banco SQLite local (`app.db`):**
+  ```bash
+  python3 -c "from app.database import init_db, seed_data; init_db(); seed_data()"
   ```
