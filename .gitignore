@@ -1,1 +1,16 @@
+# Ambiente e segredos
 .env
+.venv/
+venv/
+
+# Caches e artefatos Python
+__pycache__/
+*.pyc
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
