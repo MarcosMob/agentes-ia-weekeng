@@ -14,3 +14,9 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+
+# Banco de dados SQLite local
+app.db
+*.db-wal
+*.db-shm
+*.db-journal

@@ -1,28 +1,36 @@
-"""Testes automatizados para os endpoints de eventos em memória."""
+"""Testes automatizados para a API de eventos com persistência em SQLite."""
 
+from collections.abc import Iterator
+from contextlib import closing
 from datetime import datetime
+from pathlib import Path
+import sqlite3
 
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 
-from app.main import app, reset_events_store
-
-
-@pytest.fixture(autouse=True)
-def reset_store() -> None:
-    """Garante estado inicial isolado em memória antes de cada teste."""
-    reset_events_store()
+from app import database
+from app.main import app
 
 
 @pytest.fixture
-def client() -> TestClient:
-    """Fornece um cliente HTTP de testes para a aplicação FastAPI."""
-    return TestClient(app)
+def test_db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Configura um arquivo SQLite temporário e isolado para cada teste."""
+    db_path = tmp_path / "test_app.db"
+    monkeypatch.setattr(database, "DB_PATH", db_path)
+    return db_path
 
 
-def test_list_events_returns_initial_events_ordered_by_id(client: TestClient) -> None:
-    """Deve listar os dois eventos iniciais em ordem crescente de id com todos os campos."""
+@pytest.fixture
+def client(test_db_path: Path) -> Iterator[TestClient]:
+    """Fornece um cliente HTTP acionando o lifespan da aplicação no banco temporário."""
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def test_list_events_returns_seeded_events_ordered_by_id(client: TestClient) -> None:
+    """Deve listar os dois eventos iniciais do seed em ordem crescente de id."""
     response = client.get("/api/events")
 
     assert response.status_code == status.HTTP_200_OK
@@ -44,10 +52,24 @@ def test_list_events_returns_initial_events_ordered_by_id(client: TestClient) ->
         assert parsed_created_at.tzinfo is not None
 
 
-def test_create_event_strips_whitespace_and_persists_in_memory(
-    client: TestClient,
+def test_seed_data_is_idempotent(test_db_path: Path, client: TestClient) -> None:
+    """Reexecutar seed_data ou reiniciar o lifespan não deve duplicar eventos iniciais."""
+    database.seed_data()
+
+    with TestClient(app) as reopened_client:
+        response = reopened_client.get("/api/events")
+
+    assert response.status_code == status.HTTP_200_OK
+    events = response.json()
+    assert len(events) == 2
+    assert [event["id"] for event in events] == [1, 2]
+    assert test_db_path.exists()
+
+
+def test_create_event_strips_whitespace_and_persists_in_sqlite(
+    test_db_path: Path, client: TestClient
 ) -> None:
-    """Deve criar evento com strip de espaços e retorná-lo no GET em ordem crescente."""
+    """Deve cadastrar evento com strip de espaços e persistir no SQLite entre sessões."""
     payload = {
         "title": "   Minicurso de Testes Automatizados com Pytest   ",
         "speaker": "   Profa. Carla Nogueira   ",
@@ -70,6 +92,16 @@ def test_create_event_strips_whitespace_and_persists_in_memory(
     assert len(events) == 3
     assert [event["id"] for event in events] == [1, 2, 3]
     assert events[-1] == created_event
+
+    # Reabre a aplicação sobre o mesmo banco para confirmar persistência real em disco
+    with TestClient(app) as new_client:
+        persisted_response = new_client.get("/api/events")
+
+    assert persisted_response.status_code == status.HTTP_200_OK
+    persisted_events = persisted_response.json()
+    assert len(persisted_events) == 3
+    assert persisted_events[-1] == created_event
+    assert test_db_path.exists()
 
 
 @pytest.mark.parametrize(
@@ -143,7 +175,7 @@ def test_create_event_accepts_boundary_values(
 def test_create_event_rejects_invalid_payloads(
     client: TestClient, invalid_payload: dict[str, object]
 ) -> None:
-    """Deve rejeitar payloads inválidos com HTTP 422 sem alterar os eventos existentes."""
+    """Deve rejeitar payloads inválidos com HTTP 422 sem alterar a tabela events."""
     response = client.post("/api/events", json=invalid_payload)
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -153,6 +185,76 @@ def test_create_event_rejects_invalid_payloads(
     assert len(list_response.json()) == 2
 
 
+def test_database_tables_foreign_keys_and_cascade(client: TestClient) -> None:
+    """Deve criar events/registrations, ativar foreign_keys e aplicar ON DELETE CASCADE."""
+    with closing(database.get_connection()) as conn:
+        fk_enabled = conn.execute("PRAGMA foreign_keys").fetchone()
+        assert fk_enabled is not None and int(fk_enabled[0]) == 1
+
+        tables = {
+            row["name"]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        assert {"events", "registrations"}.issubset(tables)
+
+        indexes = {
+            row["name"]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'index'"
+            ).fetchall()
+        }
+        assert "idx_registrations_event_id" in indexes
+
+        with conn:
+            conn.execute(
+                """
+                INSERT INTO registrations (
+                    event_id, participant_name, participant_email, created_at
+                )
+                VALUES (?, ?, ?, ?)
+                """,
+                (1, "João Silva", "joao@semana.edu.br", "2026-05-11T14:00:00+00:00"),
+            )
+
+        with pytest.raises(sqlite3.IntegrityError):
+            with conn:
+                conn.execute(
+                    """
+                    INSERT INTO registrations (
+                        event_id, participant_name, participant_email, created_at
+                    )
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (
+                        1,
+                        "João Duplicado",
+                        "joao@semana.edu.br",
+                        "2026-05-11T14:05:00+00:00",
+                    ),
+                )
+
+        with pytest.raises(sqlite3.IntegrityError):
+            with conn:
+                conn.execute(
+                    """
+                    INSERT INTO events (title, speaker, capacity, created_at)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    ("Inválido", "Palestrante", 0, "2026-05-11T14:00:00+00:00"),
+                )
+
+        with conn:
+            conn.execute("DELETE FROM events WHERE id = ?", (1,))
+
+        remaining = conn.execute(
+            "SELECT COUNT(*) AS total FROM registrations WHERE event_id = ?",
+            (1,),
+        ).fetchone()
+        assert remaining is not None and int(remaining["total"]) == 0
+
+
 def test_docs_endpoint_responds_ok(client: TestClient) -> None:
     """Deve disponibilizar a documentação interativa Swagger UI em /docs."""
     docs_response = client.get("/docs")
@@ -160,3 +262,50 @@ def test_docs_endpoint_responds_ok(client: TestClient) -> None:
 
     assert docs_response.status_code == status.HTTP_200_OK
     assert openapi_response.status_code == status.HTTP_200_OK
+
+
+def test_dados_exemplo_sql_is_idempotent(tmp_path: Path) -> None:
+    """Executar dados_exemplo.sql duas vezes deve manter 3 eventos com vagas esperadas."""
+    sql_path = Path(__file__).resolve().parent.parent / "dados_exemplo.sql"
+    sql_script = sql_path.read_text(encoding="utf-8")
+    sample_db = tmp_path / "sample.db"
+
+    with closing(sqlite3.connect(sample_db)) as conn:
+        conn.row_factory = sqlite3.Row
+        conn.executescript(sql_script)
+        conn.executescript(sql_script)
+
+        rows = conn.execute(
+            """
+            SELECT e.title, e.capacity, COUNT(r.id) AS total_registrations
+            FROM events AS e
+            LEFT JOIN registrations AS r ON r.event_id = e.id
+            GROUP BY e.id
+            ORDER BY e.capacity ASC
+            """
+        ).fetchall()
+
+        assert len(rows) == 3
+        summary = [
+            (int(row["capacity"]), int(row["total_registrations"])) for row in rows
+        ]
+        assert summary == [(1, 1), (4, 2), (8, 0)]
+
+
+def test_dados_exemplo_sql_works_after_seed_data(client: TestClient) -> None:
+    """Executar dados_exemplo.sql após seed_data deve coexistir sem duplicações."""
+    sql_path = Path(__file__).resolve().parent.parent / "dados_exemplo.sql"
+    sql_script = sql_path.read_text(encoding="utf-8")
+
+    with closing(database.get_connection()) as conn:
+        conn.executescript(sql_script)
+        conn.executescript(sql_script)
+
+        total_events = conn.execute("SELECT COUNT(*) AS total FROM events").fetchone()
+        total_registrations = conn.execute(
+            "SELECT COUNT(*) AS total FROM registrations"
+        ).fetchone()
+
+    assert total_events is not None and int(total_events["total"]) == 5
+    assert total_registrations is not None and int(total_registrations["total"]) == 3
+
